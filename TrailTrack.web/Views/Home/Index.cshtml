@@ -1,0 +1,581 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<style>
+    .hero {
+        background: linear-gradient(135deg, #0a1628 0%, #1a3a6e 50%, #0d47a1 100%);
+        min-height: 420px;
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 50%;
+            top: -200px;
+            right: -100px;
+        }
+
+    .search-card {
+        border-radius: 20px !important;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15) !important;
+        border: none !important;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+        transition: all 0.3s ease;
+    }
+
+    .train-card {
+        border-left: 4px solid #1565c0 !important;
+        transition: all 0.2s ease;
+    }
+
+        .train-card:hover {
+            transform: translateX(4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12) !important;
+        }
+
+    .fare-badge {
+        background: #f0f7ff;
+        border-radius: 8px;
+        padding: 8px 12px;
+        text-align: center;
+    }
+
+    /* 🎯 FIXED: Explicit Toggle Styling for Hover & Click Actions */
+    .trip-toggle-container {
+        background-color: rgba(255, 255, 255, 0.2) !important;
+        border-radius: 30px !important;
+        display: inline-flex !important;
+        padding: 4px !important;
+        margin-bottom: 15px !important;
+        backdrop-filter: blur(8px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    }
+
+    .btn-toggle {
+        background: transparent !important;
+        border: none !important;
+        color: #ffffff !important;
+        padding: 8px 24px !important;
+        border-radius: 30px !important;
+        font-weight: 500 !important;
+        font-size: 14px !important;
+        cursor: pointer !important;
+        outline: none !important;
+        box-shadow: none !important;
+        transition: all 0.2s ease-in-out !important;
+    }
+
+        .btn-toggle:hover {
+            background-color: rgba(255, 255, 255, 0.15) !important;
+            color: #ffffff !important;
+        }
+
+        .btn-toggle.active {
+            background-color: #ffffff !important;
+            color: #0d47a1 !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2) !important;
+            font-weight: 600 !important;
+        }
+
+    /* 🎯 FAQ Accordion Custom Tweaks */
+    .accordion-button:focus {
+        box-shadow: none !important;
+        border-color: rgba(0,0,0,0.08) !important;
+    }
+
+    .accordion-button:not(.collapsed) {
+        background-color: #f8fafc !important;
+        color: #0d47a1 !important;
+        box-shadow: none !important;
+    }
+
+    .accordion-item {
+        border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+</style>
+
+<div class="hero">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-7 text-white">
+                <div class="mb-3">
+                    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-semibold">
+                        🇵🇰 Pakistan's Modern Railway System
+                    </span>
+                </div>
+                <h1 class="display-4 fw-bold mb-3" style="line-height:1.2">
+                    Book Train Tickets<br>
+                    <span style="color:#64b5f6">Fast & Securely</span>
+                </h1>
+                <p class="fs-5 mb-4" style="color:#90caf9">
+                    Search thousands of routes across Pakistan. Compare fares, choose your class, and confirm your seat in minutes.
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <div class="d-flex align-items-center gap-2 text-white">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <span>Instant Confirmation</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 text-white">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <span>Easy Cancellation</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 text-white">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <span>Secure Payment</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-5 text-center d-none d-md-block">
+                <i class="bi bi-train-front-fill" style="font-size:12rem; color:rgba(255,255,255,0.1)"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container" style="margin-top:-60px; position:relative; z-index:10;">
+
+    <div class="trip-toggle-container">
+        <button type="button" class="btn-toggle active" data-type="oneway">One way</button>
+        <button type="button" class="btn-toggle" data-type="roundtrip">Round trip</button>
+        <button type="button" class="btn-toggle" data-type="group" data-bs-toggle="modal" data-bs-target="#groupBookingModal">Group booking</button>
+    </div>
+
+    <div class="card search-card p-4">
+        <h5 class="fw-bold mb-4 text-primary">
+            <i class="bi bi-search me-2"></i>Find Your Train
+        </h5>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3" id="fromCol">
+                <label class="form-label fw-semibold text-muted small text-uppercase">From</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-geo-alt-fill text-danger"></i>
+                    </span>
+                    <select id="from" class="form-select border-start-0 ps-0">
+                        <option value="">Select city...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-1 text-center d-none d-md-block" id="swapCol">
+                <button class="btn btn-light btn-sm rounded-circle p-2 mt-4" onclick="swapCities()" title="Swap cities">
+                    <i class="bi bi-arrow-left-right"></i>
+                </button>
+            </div>
+
+            <div class="col-md-3" id="toCol">
+                <label class="form-label fw-semibold text-muted small text-uppercase">To</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-geo-alt-fill text-success"></i>
+                    </span>
+                    <select id="to" class="form-select border-start-0 ps-0">
+                        <option value="">Select city...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-3" id="dateCol">
+                <label class="form-label fw-semibold text-muted small text-uppercase">Travel Date</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-calendar-event text-primary"></i>
+                    </span>
+                    <input type="date" id="date" class="form-control border-start-0" />
+                </div>
+            </div>
+
+            <div class="col-md-2" id="returnDateCol" style="display: none;">
+                <label class="form-label fw-semibold text-danger small text-uppercase">Return Date</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-calendar-event text-danger"></i>
+                    </span>
+                    <input type="date" id="returnDate" class="form-control border-start-0" />
+                </div>
+            </div>
+
+            <div class="col" id="btnCol">
+                <button onclick="search()" class="btn btn-primary w-100 py-2 fw-bold" style="height:42px">
+                    <i class="bi bi-search me-1"></i> Search
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-4">
+    <div id="results"></div>
+</div>
+
+<div class="modal fade" id="groupBookingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header p-0 border-0 position-relative">
+                <div class="w-100 text-white p-4" style="background: linear-gradient(135deg, #0a1628, #1a3a6e); min-height: 100px;">
+                    <h4 class="fw-bold m-0"><i class="bi bi-people-fill me-2"></i>Group Bookings</h4>
+                    <p class="m-0 small opacity-75">Group bookings for 20 passengers or more</p>
+                </div>
+                <button type="button" class="btn-close position-absolute top-0 end-0 m-3 bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-white text-dark">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">FROM</label>
+                        <input type="text" id="groupFrom" class="form-control bg-light py-2" placeholder="Departure city" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">TO</label>
+                        <input type="text" id="groupTo" class="form-control bg-light py-2" placeholder="Arrival city" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">DATE</label>
+                        <input type="date" id="groupDate" class="form-control bg-light py-2" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">DEPARTURE TIME</label>
+                        <select id="groupTime" class="form-select bg-light py-2">
+                            <option value="">Approx time</option>
+                            <option value="Morning">Morning</option>
+                            <option value="Afternoon">Afternoon</option>
+                            <option value="Evening">Evening</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">TRAVELERS</label>
+                        <input type="number" id="groupCount" class="form-control bg-light py-2" placeholder="Number of travelers" min="20" required />
+                    </div>
+                </div>
+                <div class="text-end mt-4">
+                    <button type="button" onclick="submitGroupRequest()" class="btn btn-primary px-4 py-2 fw-bold"><i class="bi bi-envelope-fill me-2"></i>Submit Request</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-5 mb-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">Why Choose TrailTrack?</h2>
+        <p class="text-muted">Everything you need for a smooth journey</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card p-4 text-center h-100 feature-card">
+                <div class="rounded-circle bg-primary bg-opacity-10 p-3 mx-auto mb-3" style="width:70px;height:70px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-lightning-fill text-primary fs-3"></i>
+                </div>
+                <h6 class="fw-bold">Instant Booking</h6>
+                <p class="text-muted small mb-0">Book your seat in under 2 minutes from anywhere in Pakistan</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-4 text-center h-100 feature-card">
+                <div class="rounded-circle bg-success bg-opacity-10 p-3 mx-auto mb-3" style="width:70px;height:70px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-shield-lock-fill text-success fs-3"></i>
+                </div>
+                <h6 class="fw-bold">100% Secure</h6>
+                <p class="text-muted small mb-0">Your data and payments are fully encrypted and protected</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-4 text-center h-100 feature-card">
+                <div class="rounded-circle bg-warning bg-opacity-10 p-3 mx-auto mb-3" style="width:70px;height:70px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-arrow-counterclockwise text-warning fs-3"></i>
+                </div>
+                <h6 class="fw-bold">Easy Refunds</h6>
+                <p class="text-muted small mb-0">Cancel 24hrs before and get a full refund. No questions asked</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-4 text-center h-100 feature-card">
+                <div class="rounded-circle bg-info bg-opacity-10 p-3 mx-auto mb-3" style="width:70px;height:70px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-headset text-info fs-3"></i>
+                </div>
+                <h6 class="fw-bold">24/7 Support</h6>
+                <p class="text-muted small mb-0">Our support team is always ready to help you anytime</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="container mb-5 mt-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">Frequently Asked Questions</h2>
+        <p class="text-muted">Have questions? We've got you covered</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-9">
+            <div class="accordion" id="railwayFAQ">
+
+                <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
+                    <h2 class="accordion-header" id="faqHeadingOne">
+                        <button class="accordion-button fw-semibold text-primary bg-white collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqOne" aria-expanded="false" aria-controls="faqOne">
+                            <i class="bi bi-question-circle text-danger me-2"></i> How can I book a ticket online on TrailTrack?
+                        </button>
+                    </h2>
+                    <div id="faqOne" class="accordion-collapse collapse" aria-labelledby="faqHeadingOne" data-bs-parent="#railwayFAQ">
+                        <div class="accordion-body bg-light text-muted small">
+                            Booking is simple! Just select your departure and destination cities, choose your preferred travel date, and click 'Search'. Select your desired train and class (Economy, Business, or First Class), enter passenger details, and confirm your seat instantly.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
+                    <h2 class="accordion-header" id="faqHeadingTwo">
+                        <button class="accordion-button fw-semibold text-primary bg-white collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTwo" aria-expanded="false" aria-controls="faqTwo">
+                            <i class="bi bi-question-circle text-danger me-2"></i> What is the cancellation and refund policy?
+                        </button>
+                    </h2>
+                    <div id="faqTwo" class="accordion-collapse collapse" aria-labelledby="faqHeadingTwo" data-bs-parent="#railwayFAQ">
+                        <div class="accordion-body bg-light text-muted small">
+                            You can easily cancel your booking through your dashboard. If canceled up to 24 hours prior to departure, you are eligible for a full refund. Refunds are securely processed back to your original payment method.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
+                    <h2 class="accordion-header" id="faqHeadingThree">
+                        <button class="accordion-button fw-semibold text-primary bg-white collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqThree" aria-expanded="false" aria-controls="faqThree">
+                            <i class="bi bi-question-circle text-danger me-2"></i> Do I need an account to book train tickets?
+                        </button>
+                    </h2>
+                    <div id="faqThree" class="accordion-collapse collapse" aria-labelledby="faqHeadingThree" data-bs-parent="#railwayFAQ">
+                        <div class="accordion-body bg-light text-muted small">
+                            Yes, to ensure data privacy and track your digital tickets securely, you need to quickly Register or Login before confirming a booking. This helps you manage cancellations or print tickets later easily.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
+                    <h2 class="accordion-header" id="faqHeadingFour">
+                        <button class="accordion-button fw-semibold text-primary bg-white collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqFour" aria-expanded="false" aria-controls="faqFour">
+                            <i class="bi bi-question-circle text-danger me-2"></i> How do group bookings work?
+                        </button>
+                    </h2>
+                    <div id="faqFour" class="accordion-collapse collapse" aria-labelledby="faqHeadingFour" data-bs-parent="#railwayFAQ">
+                        <div class="accordion-body bg-light text-muted small">
+                            For parties of 20 or more passengers, click on the 'Group booking' tab. Fill out the specific request form including travel details and total headcount, and our dedicated support desk will coordinate custom quotes and coach arrangements for your group.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let stationsData = [];
+
+        // 🎯 PURE VANILLA JS TRIGGER — No dependencies required, handles UI instantly
+        document.addEventListener("DOMContentLoaded", function () {
+            const toggleButtons = document.querySelectorAll('.btn-toggle');
+            const returnDateCol = document.getElementById('returnDateCol');
+
+            const fromCol = document.getElementById('fromCol');
+            const toCol = document.getElementById('toCol');
+            const dateCol = document.getElementById('dateCol');
+            const swapCol = document.getElementById('swapCol');
+            const btnCol = document.getElementById('btnCol');
+
+            toggleButtons.forEach(button => {
+                button.addEventListener('click', function () {
+                    const type = this.getAttribute('data-type');
+
+                    if (type !== 'group') {
+                        toggleButtons.forEach(btn => btn.classList.remove('active'));
+                        this.classList.add('active');
+                    }
+
+                    if (type === 'roundtrip') {
+                        fromCol.className = "col-md-2";
+                        toCol.className = "col-md-2";
+                        dateCol.className = "col-md-2";
+                        btnCol.className = "col-md-2";
+                        if(swapCol) swapCol.classList.add('d-none');
+
+                        returnDateCol.style.display = "block";
+                    }
+                    else if (type === 'oneway') {
+                        returnDateCol.style.display = "none";
+
+                        fromCol.className = "col-md-3";
+                        toCol.className = "col-md-3";
+                        dateCol.className = "col-md-3";
+                        btnCol.className = "col-md-2";
+                        if(swapCol) swapCol.classList.remove('d-none');
+                    }
+                });
+            });
+        });
+
+        async function loadStations() {
+            const r        = await fetch('/api/booking/stations');
+            stationsData   = await r.json();
+            const fromSel  = document.getElementById('from');
+            const toSel    = document.getElementById('to');
+
+            stationsData.forEach(s => {
+                const opt = `<option value="${s.stationId}">${s.city} — ${s.name} (${s.code})</option>`;
+                fromSel.innerHTML += opt;
+                toSel.innerHTML   += opt;
+            });
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date').min   = today;
+            document.getElementById('date').value = today;
+            if(document.getElementById('returnDate')) {
+                document.getElementById('returnDate').min = today;
+            }
+        }
+
+        function swapCities() {
+            const from = document.getElementById('from');
+            const to   = document.getElementById('to');
+            const tmp  = from.value;
+            from.value = to.value;
+            to.value   = tmp;
+        }
+
+        async function search() {
+            const from = document.getElementById('from').value;
+            const to   = document.getElementById('to').value;
+            const date = document.getElementById('date').value;
+            const returnDate = document.getElementById('returnDate') ? document.getElementById('returnDate').value : '';
+            const div  = document.getElementById('results');
+
+            const activeToggle = document.querySelector('.btn-toggle.active');
+            const isRoundTrip = activeToggle && activeToggle.getAttribute('data-type') === 'roundtrip';
+
+            if (!from || !to || !date || (isRoundTrip && !returnDate)) {
+                div.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Please select departure city, arrival city, and travel date.</div>';
+                return;
+            }
+            if (from === to) {
+                div.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Departure and arrival cities cannot be the same.</div>';
+                return;
+            }
+
+            div.innerHTML = `
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" style="width:3rem;height:3rem;"></div>
+                    <p class="mt-3 text-muted">Searching available trains...</p>
+                </div>`;
+
+            let url = '/api/booking/search?from=' + from + '&to=' + to + '&date=' + date;
+            if (isRoundTrip) {
+                url += '&returnDate=' + returnDate;
+            }
+
+            const r    = await fetch(url);
+            const data = await r.json();
+
+            if (!data.length) {
+                div.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="bi bi-train-front text-muted" style="font-size:4rem;opacity:0.3"></i>
+                        <h5 class="mt-3 text-muted">No trains found for this route</h5>
+                        <p class="text-muted small">Try a different date or route</p>
+                    </div>`;
+                return;
+            }
+
+            const fromName = stationsData.find(s => s.stationId == from)?.city || '';
+            const toName   = stationsData.find(s => s.stationId == to)?.city   || '';
+            const dateStr  = new Date(date).toLocaleDateString('en-PK', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+            div.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>${fromName}
+                            <i class="bi bi-arrow-right text-primary mx-2"></i>
+                            <i class="bi bi-geo-alt-fill text-success me-1"></i>${toName}
+                        </h5>
+                        <small class="text-muted"><i class="bi bi-calendar me-1"></i>${dateStr}</small>
+                    </div>
+                    <span class="badge bg-primary rounded-pill px-3 py-2">${data.length} train(s) found</span>
+                </div>` +
+            data.map(t => `
+                <div class="card mb-3 train-card">
+                    <div class="card-body py-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-circle bg-primary bg-opacity-10 p-2" style="width:50px;height:50px;display:flex;align-items:center;justify-content:center">
+                                        <i class="bi bi-train-front-fill text-primary fs-5"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold mb-0">${t.trainName}</h6>
+                                        <small class="text-muted">${t.trainNumber}</small><br>
+                                        <small class="text-muted">
+                                            <i class="bi bi-clock me-1"></i>${t.departureTime}
+                                            &nbsp;|&nbsp;
+                                            <i class="bi bi-person-seat me-1"></i>
+                                            <span class="${t.availableSeats < 10 ? 'text-danger fw-bold' : 'text-success fw-bold'}">${t.availableSeats} seats</span>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="d-flex gap-2">
+                                    <div class="fare-badge flex-fill">
+                                        <small class="text-muted d-block">Economy</small>
+                                        <strong class="text-success">Rs.${t.fareEconomy.toLocaleString()}</strong>
+                                    </div>
+                                    <div class="fare-badge flex-fill">
+                                        <small class="text-muted d-block">Business</small>
+                                        <strong class="text-primary">Rs.${t.fareBusiness.toLocaleString()}</strong>
+                                    </div>
+                                    <div class="fare-badge flex-fill">
+                                        <small class="text-muted d-block">First</small>
+                                        <strong class="text-warning">Rs.${t.fareFirst.toLocaleString()}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                ${t.availableSeats > 0
+                                            ? `<button class="btn btn-success px-4 fw-bold" onclick="book(${t.scheduleId},'${date}',${t.fareEconomy},${t.fareBusiness},${t.fareFirst})">
+                                        <i class="bi bi-ticket-perforated me-1"></i>Book Now
+                                       </button>
+                                       ${t.availableSeats < 10 ? '<br><small class="text-danger mt-1 d-block">Only ' + t.availableSeats + ' left!</small>' : ''}`
+                                            : `<span class="badge bg-danger p-2 fs-6">Sold Out</span>`}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+               
+        function book(scheduleId, date, fareEconomy, fareBusiness, fareFirst)  {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                if (confirm('You need to login to book a ticket. Go to login page?')) {
+                    window.location.href = '/Auth/Login';
+                }
+                return;
+            }
+            window.location.href = '/Booking/Book?scheduleId=' + scheduleId + '&date=' + date + '&fareEconomy=' + fareEconomy + '&fareBusiness=' + fareBusiness + '&fareFirst=' + fareFirst;
+        }
+
+        function submitGroupRequest() {
+            alert("Group Booking request submitted successfully!");
+            $('#groupBookingModal').modal('hide');
+        }
+
+        loadStations();
+    </script>
+   }

@@ -1,0 +1,167 @@
+﻿@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="container mt-4" style="max-width:600px">
+    <h4 class="fw-bold mb-4">👤 My Profile</h4>
+
+    <div id="profileInfo" class="card mb-4 shadow-sm">
+        <div class="card-body text-center py-4">
+            <div class="rounded-circle bg-primary bg-opacity-10 mx-auto mb-3"
+                 style="width:80px;height:80px;display:flex;align-items:center;justify-content:center">
+                <i class="bi bi-person-fill text-primary" style="font-size:2.5rem"></i>
+            </div>
+            <h5 class="fw-bold mb-0" id="pName">Loading...</h5>
+            <p class="text-muted mb-0" id="pEmail"></p>
+            <span class="badge bg-success mt-2" id="pRole"></span>
+        </div>
+    </div>
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header fw-bold">✏️ Update Name</div>
+        <div class="card-body">
+            <div id="nameMsg" class="d-none alert"></div>
+            <div class="mb-3">
+                <label class="form-label">New Full Name</label>
+                <input type="text" id="newName" class="form-control"
+                       placeholder="Enter new name" />
+            </div>
+            <button onclick="updateName()"
+                    class="btn btn-primary">
+                Save Name
+            </button>
+        </div>
+    </div>
+
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header fw-bold">🔒 Change Password</div>
+        <div class="card-body">
+            <div id="passMsg" class="d-none alert"></div>
+            <div class="mb-3">
+                <label class="form-label">Current Password</label>
+                <input type="password" id="curPass" class="form-control"
+                       placeholder="Enter current password" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">New Password</label>
+                <input type="password" id="newPass" class="form-control"
+                       placeholder="Min 8 chars + 1 number" />
+            </div>
+            <button onclick="updatePassword()"
+                    class="btn btn-warning">
+                Change Password
+            </button>
+        </div>
+    </div>
+
+
+    <div class="card mb-3 shadow-sm border-danger">
+        <div class="card-header fw-bold text-danger">🗑️ Delete Account</div>
+        <div class="card-body">
+            <p class="text-muted small">
+                This will permanently delete your account and all bookings.
+                This action cannot be undone.
+            </p>
+            <button onclick="deleteAccount()"
+                    class="btn btn-danger">
+                Delete My Account
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const token = localStorage.getItem('token');
+
+        if (!token) window.location.href = '/Auth/Login';
+
+        const headers = {
+            'Content-Type':  'application/json',
+            'Authorization': 'Bearer ' + token
+        };
+
+        // Load profile
+        async function loadProfile() {
+            const r    = await fetch('/api/profile/me', { headers });
+            const data = await r.json();
+            document.getElementById('pName').textContent  = data.fullName;
+            document.getElementById('pEmail').textContent = data.email;
+            document.getElementById('pRole').textContent  = data.role;
+            document.getElementById('newName').value       = data.fullName;
+        }
+
+        // Update name
+        async function updateName() {
+            const msg      = document.getElementById('nameMsg');
+            const fullName = document.getElementById('newName').value.trim();
+
+            if (!fullName) {
+                show(msg, 'danger', 'Please enter a name.');
+                return;
+            }
+
+            const r    = await fetch('/api/profile/update-name', {
+                method: 'POST', headers,
+                body: JSON.stringify({ fullName })
+            });
+            const data = await r.json();
+
+            show(msg, r.ok ? 'success' : 'danger', data.message);
+            if (r.ok) {
+                localStorage.setItem('userName', fullName);
+                loadProfile();
+            }
+        }
+
+        // Update password
+        async function updatePassword() {
+            const msg             = document.getElementById('passMsg');
+            const currentPassword = document.getElementById('curPass').value;
+            const newPassword     = document.getElementById('newPass').value;
+
+            if (!currentPassword || !newPassword) {
+                show(msg, 'danger', 'Please fill in both fields.');
+                return;
+            }
+
+            const r    = await fetch('/api/profile/update-password', {
+                method: 'POST', headers,
+                body: JSON.stringify({ currentPassword, newPassword })
+            });
+            const data = await r.json();
+
+            show(msg, r.ok ? 'success' : 'danger', data.message);
+            if (r.ok) {
+                document.getElementById('curPass').value = '';
+                document.getElementById('newPass').value = '';
+            }
+        }
+
+        // Delete account
+        async function deleteAccount() {
+            if (!confirm(
+                'Are you sure you want to permanently delete your account?\nThis cannot be undone.'))
+                return;
+
+            const r = await fetch('/api/profile/delete', {
+                method: 'POST', headers
+            });
+
+            if (r.ok) {
+                localStorage.clear();
+                alert('Account deleted successfully.');
+                window.location.href = '/';
+            }
+        }
+
+        function show(el, type, msg) {
+            el.className = `alert alert-${type}`;
+            el.textContent = msg;
+            el.classList.remove('d-none');
+        }
+
+        loadProfile();
+    </script>
+}

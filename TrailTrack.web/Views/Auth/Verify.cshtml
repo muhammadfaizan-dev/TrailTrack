@@ -1,0 +1,152 @@
+@{ ViewData["Title"] = "Verify Email"; }
+
+<div class="row justify-content-center mt-5">
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-primary text-white text-center">
+        <h4 class="mb-0">📧 Email Verification</h4>
+      </div>
+      <div class="card-body p-4 text-center">
+
+        <div class="mb-3">
+          <div class="rounded-circle bg-primary bg-opacity-10 p-3 mx-auto mb-3"
+               style="width:70px;height:70px;display:flex;align-items:center;justify-content:center">
+            <i class="bi bi-envelope-check-fill text-primary fs-2"></i>
+          </div>
+          <h5 class="fw-bold">Check Your Email</h5>
+          <p class="text-muted">
+            We have sent a verification code to::<br/>
+            <strong class="text-primary">@ViewBag.Email</strong>
+          </p>
+                    <p class="text-muted small">⏰ This code will expire in 10 minutes</p>
+        </div>
+
+        <div id="err" class="alert alert-danger d-none"></div>
+        <div id="ok"  class="alert alert-success d-none"></div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold">6-Digit Verification Code</label>
+          <input type="text" id="code" class="form-control form-control-lg text-center fw-bold"
+                 placeholder="- - - - - -"
+                 maxlength="6"
+                 style="letter-spacing:10px;font-size:1.5rem;"/>
+        </div>
+
+        <button onclick="doVerify()" id="verifyBtn" class="btn btn-primary w-100 fw-bold mb-2">
+          ✅ Verify & Create Account
+        </button>
+
+        <button onclick="resend()" id="resendBtn" class="btn btn-outline-secondary w-100">
+                    🔄 Resend Code
+         </button>
+        <hr/>
+        <p class="text-muted small mb-0">
+                    Wrong email? <a href="/Auth/Register">Go back to Register</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+const email = '@ViewBag.Email';
+
+// Auto-format code input
+document.getElementById('code').addEventListener('input', function() {
+  this.value = this.value.replace(/\D/g, ''); // only numbers
+});
+
+async function doVerify() {
+  const errDiv    = document.getElementById('err');
+  const okDiv     = document.getElementById('ok');
+  const btn       = document.getElementById('verifyBtn');
+  const code      = document.getElementById('code').value.trim();
+
+  errDiv.classList.add('d-none');
+  okDiv.classList.add('d-none');
+
+  if (code.length !== 6) {
+            errDiv.textContent = 'Please enter the 6-digit code.';
+    errDiv.classList.remove('d-none');
+    return;
+  }
+
+  btn.disabled    = true;
+  btn.textContent = '⏳ Verifying...';
+
+  try {
+    const r    = await fetch('/api/auth/verify', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ email, code })
+    });
+    const data = await r.json();
+
+    if (r.ok) {
+      // Token save karo
+      try {
+        localStorage.setItem('token',    data.token);
+        localStorage.setItem('userName', data.fullName);
+        localStorage.setItem('userRole', data.role);
+      } catch(e) {}
+
+      okDiv.textContent = `✅ ${data.message} Redirecting...`;
+      okDiv.classList.remove('d-none');
+      setTimeout(() => window.location.href = '/', 1500);
+    } else {
+              errDiv.textContent = data.message || 'Invalid or expired code. Please try again.';
+      errDiv.classList.remove('d-none');
+      btn.disabled    = false;
+      btn.textContent = '✅ Verify & Create Account';
+    }
+  } catch(e) {
+            errDiv.textContent = 'Connection error. Please try again.';
+    errDiv.classList.remove('d-none');
+    btn.disabled    = false;
+    btn.textContent = '✅ Verify & Create Account';
+  }
+}
+
+async function resend() {
+  const errDiv  = document.getElementById('err');
+  const okDiv   = document.getElementById('ok');
+  const btn     = document.getElementById('resendBtn');
+  errDiv.classList.add('d-none');
+  okDiv.classList.add('d-none');
+
+  btn.disabled    = true;
+  btn.textContent = '⏳ Sending...';
+
+  try {
+    const r    = await fetch('/api/auth/resend', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ email })
+    });
+    const data = await r.json();
+
+    if (r.ok) {
+      okDiv.textContent = `✅ ${data.message}`;
+      okDiv.classList.remove('d-none');
+    } else {
+      errDiv.textContent = data.message || 'Error.';
+      errDiv.classList.remove('d-none');
+    }
+  } catch(e) {
+    errDiv.textContent = 'Connection error.';
+    errDiv.classList.remove('d-none');
+  }
+
+  setTimeout(() => {
+    btn.disabled    = false;
+            btn.textContent = '🔄 Resend Code';
+  }, 5000);
+}
+
+// Enter key
+document.getElementById('code').addEventListener('keypress', e => {
+  if (e.key === 'Enter') doVerify();
+});
+</script>
+}

@@ -1,0 +1,87 @@
+﻿@{ ViewData["Title"] = "All Bookings"; }
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0"><i class="bi bi-list-check me-2 text-danger"></i>All Bookings</h3>
+        <div class="d-flex gap-2">
+            <input type="text" id="searchBox" class="form-control" placeholder="Search PNR or name..." oninput="filterBookings()"/>
+            <select id="statusFilter" class="form-select" onchange="filterBookings()">
+                <option value="">All Status</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>PNR</th>
+                        <th>Passenger</th>
+                        <th>Route</th>
+                        <th>Travel Date</th>
+                        <th>Booked On</th>
+                        <th>Fare</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingsTable">
+                    <tr><td colspan="7" class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let allBookings = [];
+
+async function loadBookings() {
+    const r     = await fetch('/api/admin/bookings');
+    allBookings = await r.json();
+    renderBookings(allBookings);
+}
+
+function renderBookings(data) {
+    const tbody = document.getElementById('bookingsTable');
+    if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No bookings found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.map(b => `
+        <tr>
+            <td><span class="badge bg-primary">${b.pnrCode}</span></td>
+            <td>
+                <strong>${b.passengerName}</strong><br>
+                <small class="text-muted">${b.email}</small>
+            </td>
+            <td>${b.origin} → ${b.destination}</td>
+            <td>${new Date(b.travelDate).toLocaleDateString('en-PK')}</td>
+            <td>${new Date(b.bookingDate).toLocaleDateString('en-PK')}</td>
+            <td class="fw-bold text-success">Rs.${b.totalFare.toLocaleString()}</td>
+            <td><span class="badge ${b.status === 'Confirmed' ? 'bg-success' : 'bg-danger'}">
+                ${b.status}
+            </span></td>
+        </tr>
+    `).join('');
+}
+
+function filterBookings() {
+    const search = document.getElementById('searchBox').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const filtered = allBookings.filter(b =>
+        (!search || b.pnrCode.toLowerCase().includes(search) ||
+                    b.passengerName.toLowerCase().includes(search)) &&
+        (!status || b.status === status)
+    );
+    renderBookings(filtered);
+}
+
+loadBookings();
+</script>
+}

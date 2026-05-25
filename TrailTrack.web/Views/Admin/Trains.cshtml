@@ -1,0 +1,119 @@
+﻿@{
+    ViewData["Title"] = "Manage Trains";
+    Layout = "_AdminLayout";
+}
+@{ ViewData["Title"] = "Manage Trains"; }
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0"><i class="bi bi-train-front-fill me-2 text-primary"></i>Manage Trains</h3>
+        <button class="btn btn-primary" onclick="showAddForm()">
+            <i class="bi bi-plus-circle me-1"></i>Add New Train
+        </button>
+    </div>
+
+    <!-- Add Form -->
+    <div class="card mb-4 d-none" id="addForm">
+        <div class="card-header fw-bold">Add New Train</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Train Number</label>
+                    <input type="text" id="trainNumber" class="form-control" placeholder="e.g. 14UP"/>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Train Name</label>
+                    <input type="text" id="trainName" class="form-control" placeholder="e.g. Lahore Express"/>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Total Coaches</label>
+                    <input type="number" id="totalCoaches" class="form-control" placeholder="e.g. 5"/>
+                </div>
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button class="btn btn-success w-100" onclick="addTrain()">
+                        <i class="bi bi-check me-1"></i>Save Train
+                    </button>
+                    <button class="btn btn-secondary w-100" onclick="hideAddForm()">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trains Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Train Number</th>
+                        <th>Train Name</th>
+                        <th>Coaches</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="trainsTable">
+                    <tr><td colspan="6" class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function loadTrains() {
+    const r    = await fetch('/api/admin/trains');
+    const data = await r.json();
+    const tbody = document.getElementById('trainsTable');
+    if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No trains found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.map(t => `
+        <tr>
+            <td>${t.trainId}</td>
+            <td><strong>${t.trainNumber}</strong></td>
+            <td>${t.trainName}</td>
+            <td>${t.totalCoaches}</td>
+            <td><span class="badge ${t.isActive ? 'bg-success' : 'bg-danger'}">
+                ${t.isActive ? 'Active' : 'Inactive'}</span></td>
+            <td>
+                <button class="btn btn-danger btn-sm" onclick="deleteTrain(${t.trainId})">
+                    <i class="bi bi-trash"></i> Delete
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showAddForm() { document.getElementById('addForm').classList.remove('d-none'); }
+function hideAddForm() { document.getElementById('addForm').classList.add('d-none'); }
+
+async function addTrain() {
+    const r = await fetch('/api/admin/trains/add', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            trainNumber:  document.getElementById('trainNumber').value,
+            trainName:    document.getElementById('trainName').value,
+            totalCoaches: parseInt(document.getElementById('totalCoaches').value),
+            isActive:     true
+        })
+    });
+    const data = await r.json();
+    if (data.success) { hideAddForm(); loadTrains(); }
+}
+
+async function deleteTrain(id) {
+    if (!confirm('Delete this train?')) return;
+    await fetch('/api/admin/trains/delete/' + id, { method: 'POST' });
+    loadTrains();
+}
+
+loadTrains();
+</script>
+}

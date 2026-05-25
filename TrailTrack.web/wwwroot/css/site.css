@@ -1,0 +1,73 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+/* Navigation pill tabs styling */
+.trip-toggle-container {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    border-radius: 30px;
+    display: inline-flex;
+    padding: 4px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-toggle {
+    background: transparent !important;
+    border: none !important;
+    color: #ffffff !important;
+    padding: 6px 20px;
+    border-radius: 30px;
+    font-weight: 500;
+    font-size: 14px;
+    outline: none !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease-in-out;
+}
+
+    /* Active Status Toggle Button */
+    .btn-toggle.active {
+        background-color: #ffffff !important;
+        color: #4b23ad !important;
+        font-weight: 600;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1) !important;
+    }
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #1D9E75;
+    display: inline-block;
+    margin-right: 4px;
+    animation: pulse 1.4s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: .5;
+        transform: scale(1.3);
+    }
+}

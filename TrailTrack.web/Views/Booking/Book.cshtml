@@ -1,0 +1,388 @@
+﻿@{
+    ViewData["Title"] = "Book Ticket";
+}
+
+<div class="container mt-4">
+    <div id="bookingContent">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary"></div>
+            <p class="mt-2">Loading booking details...</p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const scheduleId = params.get('scheduleId');
+        const date = params.get('date');
+        const fareEconomy = parseFloat(params.get('fareEconomy') || 0);
+        const fareBusiness = parseFloat(params.get('fareBusiness') || 0);
+        const fareFirst = parseFloat(params.get('fareFirst') || 0);
+        const fare = fareEconomy;
+
+        async function loadBookingPage() {
+            const token = localStorage.getItem('token');
+            if (!token) { window.location.href = '/Auth/Login'; return; }
+            if (!scheduleId || !date) {
+                document.getElementById('bookingContent').innerHTML =
+                    '<div class="alert alert-danger">Invalid booking link. <a href="/">Go back</a></div>';
+                return;
+            }
+
+            document.getElementById('bookingContent').innerHTML = `
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card mb-4">
+                            <div class="card-header fw-bold fs-5">
+                                <i class="bi bi-person-lines-fill me-2"></i>Passenger Details
+                            </div>
+                            <div class="card-body">
+                                <div id="passengersForm">
+                                    <div class="passenger-entry border rounded p-3 mb-3" id="passenger-1">
+                                        <h6 class="fw-bold mb-3">Passenger 1</h6>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Full Name</label>
+                                                <input type="text" class="form-control p-name" placeholder="Muhammad Ali"/>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Age</label>
+                                                <input type="number" class="form-control p-age" placeholder="25" min="1" max="120"/>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Gender</label>
+                                                <select class="form-select p-gender">
+                                                    <option value="Male">Male</option>
+                                                    <option value="Female">Female</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Class</label>
+                                                <select class="form-select p-class" onchange="updateFare()">
+                                                    <option value="Economy" data-fare="${fareEconomy}">Economy — Rs.${fareEconomy.toLocaleString()}</option>
+                                                    <option value="Business" data-fare="${fareBusiness}">Business — Rs.${fareBusiness.toLocaleString()}</option>
+                                                    <option value="First" data-fare="${fareFirst}">First — Rs.${fareFirst.toLocaleString()}</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-8">
+                                                <label class="form-label">Seat <span class="text-muted" style="font-size:11px">(optional)</span></label>
+                                                <div class="d-flex gap-2 align-items-center">
+                                                    <input type="text" class="form-control p-seat" readonly placeholder="Auto selected" style="background:#f8f9fa"/>
+                                                    <button type="button" class="btn btn-outline-primary btn-sm px-3" onclick="openSeatMap(this)">
+                                                        <i class="bi bi-grid-3x3-gap-fill me-1"></i>Select Seat
+                                                    </button>
+                                                </div>
+                                                <input type="hidden" class="p-seatid" value="0"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="btn btn-outline-primary btn-sm mt-2" onclick="addPassenger()">
+                                    <i class="bi bi-plus me-1"></i>Add Another Passenger
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card mb-4">
+                            <div class="card-header fw-bold fs-5">
+                                <i class="bi bi-credit-card-fill me-2"></i>Payment Details
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Card Number</label>
+                                        <input type="text" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)"/>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Expiry</label>
+                                        <input type="text" class="form-control" placeholder="MM/YY" maxlength="5"/>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">CVV</label>
+                                        <input type="password" class="form-control" placeholder="***" maxlength="3"/>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Card Holder Name</label>
+                                        <input type="text" class="form-control" placeholder="As on card"/>
+                                    </div>
+                                </div>
+                                <div class="alert alert-info mt-3 mb-0 small">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    This is a demo system. No real payment will be charged.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card sticky-top" style="top:80px">
+                            <div class="card-header fw-bold fs-5">
+                                <i class="bi bi-receipt me-2"></i>Booking Summary
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-1"><strong>Date:</strong> ${new Date(date).toLocaleDateString('en-PK', {weekday:'long', year:'numeric', month:'long', day:'numeric'})}</p>
+                                <p class="mb-1"><strong>Schedule ID:</strong> ${scheduleId}</p>
+                                <hr/>
+                                <div id="fareBreakdown">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>1 Passenger</span>
+                                        <span>Rs.${fare.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                                <hr/>
+                                <div class="d-flex justify-content-between fw-bold fs-5">
+                                    <span>Total</span>
+                                    <span class="text-success" id="totalAmount">Rs.${fare.toLocaleString()}</span>
+                                </div>
+                                <button class="btn btn-success w-100 py-3 mt-3 fw-bold fs-5" onclick="confirmBooking()">
+                                    <i class="bi bi-check-circle me-2"></i>Confirm & Pay
+                                </button>
+                                <p class="text-muted small text-center mt-2 mb-0">
+                                    <i class="bi bi-shield-check me-1"></i>Secure booking guaranteed
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        let passengerCount = 1;
+
+        function addPassenger() {
+            passengerCount++;
+            const div = document.createElement('div');
+            div.className = 'passenger-entry border rounded p-3 mb-3';
+            div.id = 'passenger-' + passengerCount;
+            div.innerHTML = `
+                <div class="d-flex justify-content-between mb-3">
+                    <h6 class="fw-bold mb-0">Passenger ${passengerCount}</h6>
+                    <button class="btn btn-outline-danger btn-sm" onclick="removePassenger(${passengerCount})">
+                        <i class="bi bi-x"></i> Remove
+                    </button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control p-name" placeholder="Full Name"/>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Age</label>
+                        <input type="number" class="form-control p-age" placeholder="Age" min="1" max="120"/>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Gender</label>
+                        <select class="form-select p-gender">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Class</label>
+                        <select class="form-select p-class" onchange="updateFare()">
+                            <option value="Economy" data-fare="${fareEconomy}">Economy — Rs.${fareEconomy.toLocaleString()}</option>
+                            <option value="Business" data-fare="${fareBusiness}">Business — Rs.${fareBusiness.toLocaleString()}</option>
+                            <option value="First" data-fare="${fareFirst}">First — Rs.${fareFirst.toLocaleString()}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">Seat <span class="text-muted" style="font-size:11px">(optional)</span></label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <input type="text" class="form-control p-seat" readonly placeholder="Auto selected" style="background:#f8f9fa"/>
+                            <button type="button" class="btn btn-outline-primary btn-sm px-3" onclick="openSeatMap(this)">
+                                <i class="bi bi-grid-3x3-gap-fill me-1"></i>Select Seat
+                            </button>
+                        </div>
+                        <input type="hidden" class="p-seatid" value="0"/>
+                    </div>
+                </div>`;
+            document.getElementById('passengersForm').appendChild(div);
+            updateFare();
+        }
+
+        function removePassenger(id) {
+            document.getElementById('passenger-' + id).remove();
+            updateFare();
+        }
+
+        function updateFare() {
+            const count = document.querySelectorAll('.passenger-entry').length;
+            const sel = document.querySelector('.p-class');
+            const selectedFare = sel ? parseFloat(sel.selectedOptions[0].dataset.fare) : 0;
+            const total = selectedFare * count;
+            const el = document.getElementById('totalAmount');
+            if (el) el.textContent = 'Rs.' + total.toLocaleString();
+        }
+
+        function formatCard(input) {
+            let v = input.value.replace(/\D/g, '').substring(0, 16);
+            input.value = v.replace(/(.{4})/g, '$1 ').trim();
+        }
+
+        async function confirmBooking() {
+            const token = localStorage.getItem('token');
+            const entries = document.querySelectorAll('.passenger-entry');
+            const passengers = [];
+
+            for (const entry of entries) {
+                const name = entry.querySelector('.p-name')?.value.trim();
+                const age = parseInt(entry.querySelector('.p-age')?.value || 0);
+                const gender = entry.querySelector('.p-gender')?.value;
+                if (!name || !age) {
+                    alert('Please fill in all passenger details.');
+                    return;
+                }
+                const seatId = parseInt(entry.querySelector('.p-seatid')?.value || 0) || 1;
+                passengers.push({ seatId, name, age, gender });
+            }
+
+            const btn = document.querySelector('.btn-success');
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+
+            const r = await fetch('/api/booking/book', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    scheduleId: parseInt(scheduleId),
+                    travelDate: date,
+                    farePerSeat: parseFloat(document.querySelector('.p-class').selectedOptions[0].dataset.fare),
+                    passengers
+                })
+            });
+
+            const data = await r.json();
+
+            if (data.success) {
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    document.getElementById('bookingContent').innerHTML = `
+                        <div class="card p-5 text-center mx-auto" style="max-width:500px">
+                            <i class="bi bi-check-circle-fill text-success" style="font-size:5rem"></i>
+                            <h3 class="fw-bold mt-3">Booking Confirmed!</h3>
+                            <p class="text-muted">Your ticket has been booked successfully.</p>
+                            <div class="alert alert-success fs-4 fw-bold">${data.pnr}</div>
+                            <p class="text-muted small">Please save your PNR number.</p>
+                            <div class="d-flex gap-2 justify-content-center mt-3">
+                                <a href="/Booking/MyBookings" class="btn btn-primary">View My Bookings</a>
+                                <a href="/" class="btn btn-outline-secondary">Book Another</a>
+                            </div>
+                        </div>`;
+                }
+            } else {
+                alert('Booking failed: ' + (data.message || 'Please try again.'));
+                btn.disabled = false;
+                btn.textContent = 'Confirm & Pay';
+            }
+        }
+
+        let currentSeatBtn = null;
+        let tempSelectedSeat = null;
+
+        async function openSeatMap(btn) {
+            currentSeatBtn = btn;
+            const entry = btn.closest('.passenger-entry');
+            const classSelect = entry.querySelector('.p-class');
+            const coachType = classSelect.value;
+
+            const grid = document.getElementById('seatMapGrid');
+            grid.innerHTML = '<div class="text-white">Loading seats...</div>';
+
+            const modal = new bootstrap.Modal(document.getElementById('seatMapModal'));
+            modal.show();
+
+            const res = await fetch(`/api/booking/seats?scheduleId=${scheduleId}&coachType=${coachType}`);
+            const seats = await res.json();
+
+            grid.innerHTML = '';
+            tempSelectedSeat = null;
+
+            seats.forEach(seat => {
+                const el = document.createElement('div');
+                el.style.cssText = `
+                    width:52px;height:52px;border-radius:8px;
+                    display:flex;align-items:center;justify-content:center;
+                    font-size:11px;font-weight:600;
+                    border:1.5px solid transparent;transition:all .15s;
+                    background:${seat.isBooked ? 'linear-gradient(145deg,#5a1a1a,#3d1010)' : 'linear-gradient(145deg,#1D9E75,#0f6e56)'};
+                    color:${seat.isBooked ? '#f09595' : '#a0f0d0'};
+                    box-shadow:0 4px 0 ${seat.isBooked ? '#2a0808' : '#085041'};
+                    cursor:${seat.isBooked ? 'not-allowed' : 'pointer'};
+                `;
+                el.textContent = seat.seatNumber;
+                el.dataset.seatId = seat.seatId;
+                el.dataset.seatNumber = seat.seatNumber;
+
+                if (!seat.isBooked) {
+                    el.onclick = () => {
+                        grid.querySelectorAll('.seat-selected').forEach(s => {
+                            s.classList.remove('seat-selected');
+                            s.style.background = 'linear-gradient(145deg,#1D9E75,#0f6e56)';
+                            s.style.color = '#a0f0d0';
+                            s.style.boxShadow = '0 4px 0 #085041';
+                        });
+                        el.style.background = 'linear-gradient(145deg,#f5c518,#d4a000)';
+                        el.style.color = '#1a1a00';
+                        el.style.boxShadow = '0 4px 0 #a07800';
+                        el.classList.add('seat-selected');
+                        tempSelectedSeat = { seatId: seat.seatId, seatNumber: seat.seatNumber };
+                        document.getElementById('selectedSeatInfo').textContent = 'Selected: ' + seat.seatNumber;
+                    };
+                }
+                grid.appendChild(el);
+            });
+        }
+
+        function confirmSeatSelection() {
+            if (!tempSelectedSeat) {
+                alert('Please select a seat first!');
+                return;
+            }
+            const entry = currentSeatBtn.closest('.passenger-entry');
+            entry.querySelector('.p-seat').value = tempSelectedSeat.seatNumber;
+            entry.querySelector('.p-seatid').value = tempSelectedSeat.seatId;
+            bootstrap.Modal.getInstance(document.getElementById('seatMapModal')).hide();
+        }
+
+        loadBookingPage();
+
+        document.body.insertAdjacentHTML('beforeend', `
+        <div class="modal fade" id="seatMapModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content" style="background:#0f2040;border:0.5px solid rgba(255,255,255,0.1)">
+                    <div class="modal-header" style="border-color:rgba(255,255,255,0.1)">
+                        <h5 class="modal-title text-white">Select Your Seat</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex gap-3 mb-3">
+                            <span style="font-size:12px;color:rgba(255,255,255,0.6)">
+                                <span style="display:inline-block;width:12px;height:12px;background:#1D9E75;border-radius:3px;margin-right:4px"></span>Available
+                            </span>
+                            <span style="font-size:12px;color:rgba(255,255,255,0.6)">
+                                <span style="display:inline-block;width:12px;height:12px;background:#5a1a1a;border-radius:3px;margin-right:4px"></span>Booked
+                            </span>
+                            <span style="font-size:12px;color:rgba(255,255,255,0.6)">
+                                <span style="display:inline-block;width:12px;height:12px;background:#f5c518;border-radius:3px;margin-right:4px"></span>Selected
+                            </span>
+                        </div>
+                        <div id="seatMapGrid" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px"></div>
+                    </div>
+                    <div class="modal-footer" style="border-color:rgba(255,255,255,0.1)">
+                        <span id="selectedSeatInfo" class="text-white me-auto">No seat selected</span>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-success" onclick="confirmSeatSelection()">Confirm Seat</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        `);
+    </script>
+}

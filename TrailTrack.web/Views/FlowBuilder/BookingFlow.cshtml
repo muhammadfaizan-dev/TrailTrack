@@ -1,0 +1,404 @@
+﻿@{
+    ViewData["Title"] = "Booking Flow";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var bookingId = ViewBag.BookingId;
+    var from = ViewBag.From ?? "Lahore";
+    var to = ViewBag.To ?? "Karachi";
+    var seats = ViewBag.Seats ?? "3A";
+    var classType = ViewBag.Class ?? "Economy";
+    var amount = ViewBag.Amount ?? 1850;
+    var date = ViewBag.Date ?? "22 May 2026";
+}
+
+<style>
+    .flow-wrap {
+        background: #0f2040;
+        padding: 24px;
+        border-radius: 12px;
+        margin: 24px 0;
+    }
+
+    .flow-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+        .flow-header h4 {
+            color: #fff;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .flow-header p {
+            color: rgba(255,255,255,0.4);
+            font-size: 13px;
+        }
+
+    .flow-track {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0;
+        margin-bottom: 30px;
+    }
+
+    .flow-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        opacity: 0.3;
+        transition: all 0.5s ease;
+    }
+
+        .flow-node.active {
+            opacity: 1;
+        }
+
+    .node-circle {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        border: 2px solid rgba(255,255,255,0.1);
+        background: rgba(255,255,255,0.05);
+        transition: all 0.5s ease;
+        position: relative;
+    }
+
+    .flow-node.active .node-circle {
+        border-color: #1D9E75;
+        background: rgba(29,158,117,0.15);
+        box-shadow: 0 0 20px rgba(29,158,117,0.4);
+    }
+
+    .flow-node.done .node-circle {
+        border-color: #1D9E75;
+        background: rgba(29,158,117,0.2);
+    }
+
+    .flow-node.done {
+        opacity: 1;
+    }
+
+    .node-circle .check {
+        display: none;
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        width: 18px;
+        height: 18px;
+        background: #1D9E75;
+        border-radius: 50%;
+        font-size: 10px;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+    }
+
+    .flow-node.done .node-circle .check {
+        display: flex;
+    }
+
+    .node-label {
+        font-size: 11px;
+        font-weight: 500;
+        color: rgba(255,255,255,0.5);
+        text-align: center;
+        max-width: 70px;
+        transition: all 0.5s;
+    }
+
+    .flow-node.active .node-label,
+    .flow-node.done .node-label {
+        color: #fff;
+    }
+
+    .node-value {
+        font-size: 10px;
+        color: rgba(255,255,255,0.3);
+        text-align: center;
+        max-width: 80px;
+        transition: all 0.5s;
+    }
+
+    .flow-node.active .node-value,
+    .flow-node.done .node-value {
+        color: #1D9E75;
+    }
+
+    .flow-arrow {
+        width: 40px;
+        height: 2px;
+        background: rgba(255,255,255,0.1);
+        position: relative;
+        top: -18px;
+        transition: background 0.5s;
+        flex-shrink: 0;
+    }
+
+        .flow-arrow.lit {
+            background: linear-gradient(90deg, #1D9E75, #378ADD);
+            box-shadow: 0 0 6px rgba(29,158,117,0.4);
+        }
+
+        .flow-arrow::after {
+            content: '';
+            position: absolute;
+            right: -4px;
+            top: -4px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid rgba(255,255,255,0.1);
+            border-top: 4px solid transparent;
+            border-bottom: 4px solid transparent;
+            transition: border-color 0.5s;
+        }
+
+        .flow-arrow.lit::after {
+            border-left-color: #378ADD;
+        }
+
+    .status-bar {
+        background: rgba(255,255,255,0.04);
+        border: 0.5px solid rgba(255,255,255,0.1);
+        border-radius: 10px;
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+    }
+
+    .status-text {
+        color: #fff;
+        font-size: 13px;
+    }
+
+        .status-text span {
+            color: #1D9E75;
+            font-weight: 500;
+        }
+
+    .ticket-card {
+        background: rgba(29,158,117,0.08);
+        border: 0.5px solid rgba(29,158,117,0.3);
+        border-radius: 12px;
+        padding: 20px;
+        display: none;
+        margin-top: 16px;
+    }
+
+        .ticket-card.show {
+            display: block;
+        }
+
+    .ticket-title {
+        color: #1D9E75;
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ticket-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .ticket-item {
+    }
+
+    .ticket-lbl {
+        font-size: 10px;
+        color: rgba(255,255,255,0.4);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        margin-bottom: 3px;
+    }
+
+    .ticket-val {
+        font-size: 13px;
+        font-weight: 500;
+        color: #fff;
+    }
+
+    .download-btn {
+        background: linear-gradient(135deg, #1D9E75, #0f6e56);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 24px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: all .15s;
+    }
+
+        .download-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(29,158,117,0.4);
+            color: #fff;
+        }
+</style>
+
+<div class="container">
+    <div class="flow-wrap">
+
+        <div class="flow-header">
+            <h4>🎉 Booking Confirmed!</h4>
+            <p>Booking #TT-@bookingId — Your journey flow is being processed</p>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-text">Status: <span id="status-text">Processing...</span></div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.4)" id="step-counter">Step 1 of 6</div>
+        </div>
+
+        <!-- Flow Track -->
+        <div class="flow-track" id="flow-track">
+
+            <div class="flow-node" id="node-0">
+                <div class="node-circle">🎫<div class="check">✓</div></div>
+                <div class="node-label">Ticket Booked</div>
+                <div class="node-value">#TT-@bookingId</div>
+            </div>
+
+            <div class="flow-arrow" id="arrow-0"></div>
+
+            <div class="flow-node" id="node-1">
+                <div class="node-circle">📍<div class="check">✓</div></div>
+                <div class="node-label">Route Set</div>
+                <div class="node-value">@from → @to</div>
+            </div>
+
+            <div class="flow-arrow" id="arrow-1"></div>
+
+            <div class="flow-node" id="node-2">
+                <div class="node-circle">💺<div class="check">✓</div></div>
+                <div class="node-label">Seat Reserved</div>
+                <div class="node-value">@seats</div>
+            </div>
+
+            <div class="flow-arrow" id="arrow-2"></div>
+
+            <div class="flow-node" id="node-3">
+                <div class="node-circle">🏷️<div class="check">✓</div></div>
+                <div class="node-label">Class</div>
+                <div class="node-value">@classType</div>
+            </div>
+
+            <div class="flow-arrow" id="arrow-3"></div>
+
+            <div class="flow-node" id="node-4">
+                <div class="node-circle">💳<div class="check">✓</div></div>
+                <div class="node-label">Payment</div>
+                <div class="node-value">Rs. @amount</div>
+            </div>
+
+            <div class="flow-arrow" id="arrow-4"></div>
+
+            <div class="flow-node" id="node-5">
+                <div class="node-circle">✅<div class="check">✓</div></div>
+                <div class="node-label">Confirmed</div>
+                <div class="node-value">@date</div>
+            </div>
+
+        </div>
+
+        <!-- Ticket Card — shows after animation -->
+        <div class="ticket-card" id="ticket-card">
+            <div class="ticket-title">✅ Your Ticket Details</div>
+            <div class="ticket-grid">
+                <div class="ticket-item">
+                    <div class="ticket-lbl">Booking ID</div>
+                    <div class="ticket-val">#TT-@bookingId</div>
+                </div>
+                <div class="ticket-item">
+                    <div class="ticket-lbl">From</div>
+                    <div class="ticket-val">@from</div>
+                </div>
+                <div class="ticket-item">
+                    <div class="ticket-lbl">To</div>
+                    <div class="ticket-val">@to</div>
+                </div>
+                <div class="ticket-item">
+                    <div class="ticket-lbl">Seats</div>
+                    <div class="ticket-val">@seats</div>
+                </div>
+                <div class="ticket-item">
+                    <div class="ticket-lbl">Class</div>
+                    <div class="ticket-val">@classType</div>
+                </div>
+                <div class="ticket-item">
+                    <div class="ticket-lbl">Amount Paid</div>
+                    <div class="ticket-val">Rs. @amount</div>
+                </div>
+            </div>
+            <a href="/" class="download-btn">
+                🏠 Back to Home
+            </a>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const steps = [
+            { id: 0, status: 'Booking ticket...' },
+            { id: 1, status: 'Setting route...' },
+            { id: 2, status: 'Reserving seat...' },
+            { id: 3, status: 'Confirming class...' },
+            { id: 4, status: 'Processing payment...' },
+            { id: 5, status: 'All done! Booking confirmed.' },
+        ];
+
+        let current = 0;
+
+        function runFlow() {
+            if (current >= steps.length) {
+                document.getElementById('ticket-card').classList.add('show');
+                return;
+            }
+
+            const step = steps[current];
+            const node = document.getElementById('node-' + step.id);
+            const arrow = document.getElementById('arrow-' + (step.id - 1));
+
+            // Previous node done
+            if (current > 0) {
+                document.getElementById('node-' + (current - 1)).classList.remove('active');
+                document.getElementById('node-' + (current - 1)).classList.add('done');
+            }
+
+            // Light up arrow
+            if (arrow) arrow.classList.add('lit');
+
+            // Activate current node
+            node.classList.add('active');
+
+            // Update status bar
+            document.getElementById('status-text').textContent = step.status;
+            document.getElementById('step-counter').textContent =
+                'Step ' + (current + 1) + ' of ' + steps.length;
+
+            current++;
+            setTimeout(runFlow, 1200);
+        }
+
+        // Start after small delay
+        setTimeout(runFlow, 600);
+    </script>
+}

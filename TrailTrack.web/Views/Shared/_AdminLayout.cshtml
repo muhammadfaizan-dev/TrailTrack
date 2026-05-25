@@ -1,0 +1,173 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — TrailTrack Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet"/>
+    <style>
+        body { background:#f0f4f8; font-family:'Segoe UI',sans-serif; }
+        .sidebar {
+            width: 260px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #0a1628 0%, #0d47a1 100%);
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 100;
+            padding-top: 0;
+        }
+        .sidebar-brand {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.2);
+        }
+        .sidebar-nav { padding: 15px 0; }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: rgba(255,255,255,0.75);
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            color: white;
+            background: rgba(255,255,255,0.1);
+            border-left-color: #64b5f6;
+        }
+        .sidebar-nav a i { font-size: 1.1rem; width: 20px; }
+        .sidebar-section {
+            padding: 8px 20px;
+            color: rgba(255,255,255,0.4);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 10px;
+        }
+        .main-content {
+            margin-left: 260px;
+            min-height: 100vh;
+        }
+        .top-bar {
+            background: white;
+            padding: 15px 25px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 99;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .content-area { padding: 25px; }
+        .stat-card {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .table thead th {
+            background: #f8f9fa;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .badge { border-radius: 6px; }
+        .btn { border-radius: 8px; }
+        .card { border-radius: 12px; border: none; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-train-front-fill text-white fs-4"></i>
+            <div>
+                <div class="text-white fw-bold fs-5">TrailTrack</div>
+                <div style="color:rgba(255,255,255,0.5); font-size:0.75rem">Admin Panel</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-nav">
+        <div class="sidebar-section">Main</div>
+        <a href="/Admin/Dashboard" class="@(ViewData["Title"]?.ToString()?.Contains("Dashboard") == true ? "active" : "")">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+
+        <div class="sidebar-section">Manage</div>
+        <a href="/Admin/Trains" class="@(ViewData["Title"]?.ToString()?.Contains("Trains") == true ? "active" : "")">
+            <i class="bi bi-train-front-fill"></i> Trains
+        </a>
+        <a href="/Admin/Stations" class="@(ViewData["Title"]?.ToString()?.Contains("Stations") == true ? "active" : "")">
+            <i class="bi bi-geo-alt-fill"></i> Stations
+        </a>
+        <a href="/Admin/Schedules" class="@(ViewData["Title"]?.ToString()?.Contains("Schedules") == true ? "active" : "")">
+            <i class="bi bi-clock-fill"></i> Schedules
+        </a>
+
+        <div class="sidebar-section">Reports</div>
+        <a href="/Admin/Bookings" class="@(ViewData["Title"]?.ToString()?.Contains("Bookings") == true ? "active" : "")">
+            <i class="bi bi-ticket-perforated-fill"></i> All Bookings
+        </a>
+
+        <div class="sidebar-section">Account</div>
+        <a href="/">
+            <i class="bi bi-house-fill"></i> Back to Website
+        </a>
+        <a href="#" onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i> Logout
+        </a>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+    <div class="top-bar">
+        <div>
+            <h6 class="mb-0 fw-bold">@ViewData["Title"]</h6>
+            <small class="text-muted">TrailTrack Railway Management System</small>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <div class="text-end">
+                <div class="fw-semibold small" id="adminName">Admin</div>
+                <div class="text-muted" style="font-size:0.75rem">Administrator</div>
+            </div>
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                 style="width:38px;height:38px;font-size:1.1rem">
+                <i class="bi bi-person-fill"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+        @RenderBody()
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('userRole');
+    window.location.href = '/';
+}
+document.addEventListener('DOMContentLoaded', function() {
+    const name = localStorage.getItem('userName');
+    if (name) document.getElementById('adminName').textContent = name;
+});
+</script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

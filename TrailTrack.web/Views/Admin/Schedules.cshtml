@@ -1,0 +1,78 @@
+﻿@{
+    ViewData["Title"] = "Manage Schedules";
+    Layout = "_AdminLayout";
+}
+@{ ViewData["Title"] = "Manage Schedules"; }
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0"><i class="bi bi-clock-fill me-2 text-warning"></i>Manage Schedules</h3>
+    </div>
+
+    <!-- Schedules Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Train</th>
+                        <th>Route</th>
+                        <th>Departure</th>
+                        <th>Arrival</th>
+                        <th>Days</th>
+                        <th>Economy</th>
+                        <th>Business</th>
+                        <th>First</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="schedulesTable">
+                    <tr><td colspan="10" class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function loadSchedules() {
+    const r    = await fetch('/api/admin/schedules');
+    const data = await r.json();
+    const tbody = document.getElementById('schedulesTable');
+    if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">No schedules found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.map(s => `
+        <tr>
+            <td>${s.scheduleId}</td>
+            <td><strong>${s.trainName}</strong><br><small class="text-muted">${s.trainNumber}</small></td>
+            <td>${s.origin} → ${s.destination}</td>
+            <td>${s.departure}</td>
+            <td>${s.arrival}</td>
+            <td><span class="badge bg-info text-dark">${s.daysOfOperation}</span></td>
+            <td>Rs.${s.fareEconomy.toLocaleString()}</td>
+            <td>Rs.${s.fareBusiness.toLocaleString()}</td>
+            <td>Rs.${s.fareFirst.toLocaleString()}</td>
+            <td>
+                <button class="btn btn-danger btn-sm" onclick="deleteSchedule(${s.scheduleId})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function deleteSchedule(id) {
+    if (!confirm('Delete this schedule?')) return;
+    await fetch('/api/admin/schedules/delete/' + id, { method: 'POST' });
+    loadSchedules();
+}
+
+loadSchedules();
+</script>
+}

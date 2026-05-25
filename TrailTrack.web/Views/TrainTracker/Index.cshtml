@@ -1,0 +1,500 @@
+﻿@{
+    ViewData["Title"] = "Live Train Tracker";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .main-wrap {
+        background: #0f2040;
+        padding: 18px;
+        border-radius: 12px;
+        margin: 20px 0;
+    }
+
+
+    .top-cards {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .tcard {
+        background: rgba(255,255,255,0.06);
+        border: 0.5px solid rgba(255,255,255,0.1);
+        border-radius: 10px;
+        padding: 10px 12px;
+    }
+
+    .tcard-lbl {
+        font-size: 10px;
+        color: rgba(255,255,255,0.4);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        margin-bottom: 4px;
+    }
+
+    .tcard-val {
+        font-size: 15px;
+        font-weight: 500;
+        color: #fff;
+    }
+
+    .tcard-sub {
+        font-size: 10px;
+        color: rgba(255,255,255,0.35);
+        margin-top: 2px;
+    }
+
+    .tracker-box {
+        background: rgba(255,255,255,0.04);
+        border: 0.5px solid rgba(255,255,255,0.1);
+        border-radius: 14px;
+        padding: 20px 16px;
+        margin-bottom: 14px;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .tracker-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg,transparent,#378ADD,transparent);
+        }
+
+    .track-title {
+        font-size: 12px;
+        color: rgba(255,255,255,0.4);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .speed-badge {
+        background: rgba(55,138,221,0.15);
+        border: 0.5px solid rgba(55,138,221,0.3);
+        color: #85b7eb;
+        padding: 3px 10px;
+        border-radius: 99px;
+        font-size: 11px;
+    }
+
+    .track-wrap {
+        position: relative;
+        height: 110px;
+        margin: 0 10px;
+    }
+
+    .track-line {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 99px;
+        transform: translateY(-50%);
+    }
+
+    .track-progress {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        height: 4px;
+        border-radius: 99px;
+        background: linear-gradient(90deg,#1D9E75,#378ADD,#f5c518);
+        transform: translateY(-50%);
+        transition: width 10s ease;
+        box-shadow: 0 0 8px rgba(55,138,221,0.5);
+    }
+
+    .station-dot {
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%,-50%);
+        z-index: 3;
+    }
+
+    .sdot-outer {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid rgba(255,255,255,0.15);
+        background: #0f2040;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all .3s;
+    }
+
+    .sdot-inner {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.2);
+        transition: all .3s;
+    }
+
+    .station-dot.passed .sdot-outer {
+        border-color: #1D9E75;
+        background: #0a2a1a;
+    }
+
+    .station-dot.passed .sdot-inner {
+        background: #1D9E75;
+        box-shadow: 0 0 6px #1D9E75;
+    }
+
+    .station-dot.current .sdot-outer {
+        border-color: #f5c518;
+        background: #1a1200;
+        width: 20px;
+        height: 20px;
+        box-shadow: 0 0 12px rgba(245,197,24,0.4);
+    }
+
+    .station-dot.current .sdot-inner {
+        background: #f5c518;
+        width: 9px;
+        height: 9px;
+        box-shadow: 0 0 8px #f5c518;
+    }
+
+    .station-name {
+        position: absolute;
+        font-size: 10px;
+        font-weight: 500;
+        white-space: nowrap;
+        transform: translateX(-50%);
+    }
+
+        .station-name.top {
+            top: -28px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .station-name.bottom {
+            bottom: -28px;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .station-name.current-lbl {
+            color: #f5c518 !important;
+            font-weight: 600;
+        }
+
+    .train-icon {
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%,-50%);
+        z-index: 10;
+        transition: left 10s ease;
+        font-size: 22px;
+        filter: drop-shadow(0 0 8px rgba(245,197,24,0.7));
+    }
+
+    .time-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 40px;
+        padding: 0 4px;
+    }
+
+    .time-lbl {
+        font-size: 10px;
+        color: rgba(255,255,255,0.25);
+        text-align: center;
+    }
+
+        .time-lbl.active {
+            color: #f5c518;
+            font-weight: 500;
+        }
+
+    .bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .bcard {
+        background: rgba(255,255,255,0.05);
+        border: 0.5px solid rgba(255,255,255,0.1);
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .bcard-title {
+        font-size: 11px;
+        color: rgba(255,255,255,0.4);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        margin-bottom: 10px;
+    }
+
+    .next-station {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .ns-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: rgba(55,138,221,0.15);
+        border: 0.5px solid rgba(55,138,221,0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .ns-name {
+        font-size: 14px;
+        font-weight: 500;
+        color: #fff;
+    }
+
+    .ns-eta {
+        font-size: 11px;
+        color: rgba(255,255,255,0.4);
+        margin-top: 2px;
+    }
+
+    .journey-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+
+    .jr-lbl {
+        font-size: 11px;
+        color: rgba(255,255,255,0.4);
+    }
+
+    .jr-val {
+        font-size: 12px;
+        color: #fff;
+        font-weight: 500;
+    }
+
+    .prog-bar {
+        background: rgba(255,255,255,0.08);
+        border-radius: 99px;
+        height: 5px;
+        margin-top: 6px;
+        overflow: hidden;
+    }
+
+    .prog-fill {
+        height: 100%;
+        border-radius: 99px;
+        background: linear-gradient(90deg,#1D9E75,#378ADD);
+        transition: width .8s ease;
+    }
+
+    .sim-notice {
+        text-align: center;
+        margin-top: 14px;
+        color: rgba(255,255,255,0.35);
+        font-size: 12px;
+        letter-spacing: .03em;
+    }
+
+        .sim-notice span {
+            color: #1D9E75;
+        }
+</style>
+
+<div class="container-fluid">
+    <div class="main-wrap">
+
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div>
+                <h5 style="color:#fff;font-weight:500;margin:0">
+                    🚂 Live Train Tracker
+                </h5>
+                <div style="color:rgba(255,255,255,0.4);font-size:12px;margin-top:2px">
+                    Lahore Express — #LE-204
+                </div>
+            </div>
+            <div style="color:rgba(255,255,255,0.7);font-size:12px">
+                <span class="live-dot"></span> Live Tracking
+            </div>
+        </div>
+
+        <!-- Top Cards -->
+        <div class="top-cards">
+            <div class="tcard">
+                <div class="tcard-lbl">Train</div>
+                <div class="tcard-val">Lahore Exp</div>
+                <div class="tcard-sub">#LE-204</div>
+            </div>
+            <div class="tcard">
+                <div class="tcard-lbl">Current Speed</div>
+                <div class="tcard-val" id="speed-val">87 km/h</div>
+                <div class="tcard-sub">Avg: 92 km/h</div>
+            </div>
+            <div class="tcard">
+                <div class="tcard-lbl">Status</div>
+                <div class="tcard-val" style="color:#1D9E75">On Time</div>
+                <div class="tcard-sub">+2 min delay</div>
+            </div>
+            <div class="tcard">
+                <div class="tcard-lbl">ETA Karachi</div>
+                <div class="tcard-val" id="eta-val">06:40 AM</div>
+                <div class="tcard-sub">Tomorrow</div>
+            </div>
+        </div>
+
+        <!-- Track -->
+        <div class="tracker-box">
+            <div class="track-title">
+                <span>Route Progress — Lahore → Karachi</span>
+                <span class="speed-badge" id="pct-badge">0% Complete</span>
+            </div>
+            <div class="track-wrap" id="track-wrap">
+                <div class="track-line"></div>
+                <div class="track-progress" id="track-progress" style="width:0%"></div>
+                <div id="stations-layer"></div>
+                <div class="train-icon" id="train-icon" style="left:0%">🚂</div>
+            </div>
+            <div class="time-labels" id="time-labels"></div>
+        </div>
+
+        <!-- Bottom Grid -->
+        <div class="bottom-grid">
+            <div class="bcard">
+                <div class="bcard-title">Next Station</div>
+                <div class="next-station">
+                    <div class="ns-icon">🏙</div>
+                    <div>
+                        <div class="ns-name" id="next-name">Raiwind</div>
+                        <div class="ns-eta" id="next-eta">ETA: 08:25</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bcard">
+                <div class="bcard-title">Journey Progress</div>
+                <div class="journey-row">
+                    <span class="jr-lbl">Distance Covered</span>
+                    <span class="jr-val" id="dist-val">0 km</span>
+                </div>
+                <div class="journey-row">
+                    <span class="jr-lbl">Remaining</span>
+                    <span class="jr-val" id="rem-val">1,230 km</span>
+                </div>
+                <div class="prog-bar">
+                    <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulation Notice -->
+        <div class="sim-notice">
+            <span>●</span> Simulating live train position — updates every 30 seconds
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const stations = [
+            { name:'Lahore',     short:'LHR', pct:0,   dist:0,    time:'08:00', emoji:'🏙' },
+            { name:'Raiwind',    short:'RWD', pct:8,   dist:35,   time:'08:25', emoji:'🌾' },
+            { name:'Okara',      short:'OKR', pct:18,  dist:120,  time:'09:40', emoji:'🌿' },
+            { name:'Multan',     short:'MUL', pct:32,  dist:390,  time:'11:50', emoji:'🏙' },
+            { name:'Bahawalpur', short:'BWP', pct:44,  dist:520,  time:'13:20', emoji:'🏜' },
+            { name:'Rohri',      short:'ROH', pct:58,  dist:700,  time:'15:10', emoji:'🌊' },
+            { name:'Hyderabad',  short:'HYD', pct:78,  dist:980,  time:'18:30', emoji:'🏗' },
+            { name:'Karachi',    short:'KHI', pct:100, dist:1230, time:'06:40', emoji:'🌊' },
+        ];
+
+        let currentIdx = 0;
+
+        function buildStations() {
+            const layer = document.getElementById('stations-layer');
+            const tl = document.getElementById('time-labels');
+            layer.innerHTML = ''; tl.innerHTML = '';
+            stations.forEach((s, i) => {
+                const dot = document.createElement('div');
+                dot.className = 'station-dot';
+                dot.id = 'sdot-' + i;
+                dot.style.left = s.pct + '%';
+                dot.innerHTML = `
+                    <div class="station-name ${i % 2 === 0 ? 'top' : 'bottom'}" id="slbl-${i}">${s.short}</div>
+                    <div class="sdot-outer"><div class="sdot-inner"></div></div>
+                `;
+                layer.appendChild(dot);
+
+                const tlItem = document.createElement('div');
+                tlItem.className = 'time-lbl';
+                tlItem.id = 'tlbl-' + i;
+                tlItem.textContent = s.time;
+                tl.appendChild(tlItem);
+            });
+            updateVisuals();
+        }
+
+        function updateVisuals() {
+            const s = stations[currentIdx];
+            const next = stations[Math.min(currentIdx + 1, stations.length - 1)];
+
+            document.getElementById('track-progress').style.width = s.pct + '%';
+            document.getElementById('train-icon').style.left = s.pct + '%';
+            document.getElementById('pct-badge').textContent = s.pct + '% Complete';
+            document.getElementById('prog-fill').style.width = s.pct + '%';
+            document.getElementById('dist-val').textContent = s.dist.toLocaleString() + ' km';
+            document.getElementById('rem-val').textContent = (1230 - s.dist).toLocaleString() + ' km';
+
+            if (currentIdx < stations.length - 1) {
+                document.getElementById('next-name').textContent = next.name;
+                document.getElementById('next-eta').textContent = 'ETA: ' + next.time;
+                document.getElementById('speed-val').textContent = (80 + Math.floor(Math.random() * 25)) + ' km/h';
+            } else {
+                document.getElementById('next-name').textContent = 'Arrived!';
+                document.getElementById('next-eta').textContent = 'Journey Complete ✅';
+                document.getElementById('speed-val').textContent = '0 km/h';
+            }
+
+            stations.forEach((st, i) => {
+                const dot = document.getElementById('sdot-' + i);
+                const lbl = document.getElementById('slbl-' + i);
+                const tlbl = document.getElementById('tlbl-' + i);
+                dot.className = 'station-dot';
+                lbl.className = `station-name ${i % 2 === 0 ? 'top' : 'bottom'}`;
+                tlbl.className = 'time-lbl';
+                if (i < currentIdx) { dot.classList.add('passed'); }
+                else if (i === currentIdx) {
+                    dot.classList.add('current');
+                    lbl.classList.add('current-lbl');
+                    tlbl.classList.add('active');
+                }
+            });
+        }
+
+        function autoAdvance() {
+            if (currentIdx < stations.length - 1) {
+                currentIdx++;
+                updateVisuals();
+            }
+        }
+
+        buildStations();
+
+        // Auto simulate — every 30 seconds (demo mein 3 seconds)
+        setInterval(autoAdvance, 11000);
+    </script>
+}

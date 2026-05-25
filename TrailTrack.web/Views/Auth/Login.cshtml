@@ -1,0 +1,84 @@
+﻿@{ ViewData["Title"] = "Login"; }
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-train-front-fill text-primary" style="font-size:3rem"></i>
+                    <h3 class="mt-2 fw-bold">Welcome Back</h3>
+                    <p class="text-muted">Login to your TrailTrack account</p>
+                </div>
+                <div id="errorMsg" class="alert alert-danger d-none"></div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <input type="email" id="email" class="form-control" placeholder="you@example.com"/>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" id="password" class="form-control" placeholder="Enter password"/>
+                    </div>
+                </div>
+                <button onclick="login()" class="btn btn-primary w-100 py-2 fw-bold fs-5">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                </button>
+                <hr/>
+                <p class="text-center mb-0">
+                    Don't have an account?
+                    <a href="/Auth/Register" class="text-primary fw-semibold">Register here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function login() {
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errorDiv = document.getElementById('errorMsg');
+    errorDiv.classList.add('d-none');
+
+    if (!email || !password) {
+        errorDiv.textContent = 'Please enter your email and password.';
+        errorDiv.classList.remove('d-none');
+        return;
+    }
+
+    try {
+        const r    = await fetch('/api/auth/login', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ email, password })
+        });
+        const data = await r.json();
+
+        if (r.ok) {
+            try {
+                sessionStorage.setItem('token',    data.token);
+                sessionStorage.setItem('userName', data.fullName);
+                sessionStorage.setItem('userRole', data.role);
+                localStorage.setItem('token',    data.token);
+                localStorage.setItem('userName', data.fullName);
+                localStorage.setItem('userRole', data.role);
+            } catch(e) {}
+            window.location.href = '/';
+        } else {
+            errorDiv.textContent = data.message || 'Login failed.';
+            errorDiv.classList.remove('d-none');
+        }
+    } catch(e) {
+        errorDiv.textContent = 'Connection error. Please try again.';
+        errorDiv.classList.remove('d-none');
+    }
+}
+
+document.addEventListener('keypress', e => { if (e.key === 'Enter') login(); });
+</script>
+}

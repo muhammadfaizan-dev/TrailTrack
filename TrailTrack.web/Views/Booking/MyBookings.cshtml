@@ -1,0 +1,159 @@
+﻿@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<div class="container mt-4">
+
+    <div id="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="mt-2">Loading bookings...</p>
+    </div>
+
+    <div id="notLoggedIn" class="alert alert-warning d-none">
+        ⚠️ Please <a href="/Auth/Login">login</a> to view your bookings.
+    </div>
+
+    <div id="content" class="d-none">
+        <h4 class="mb-4 fw-bold">🎫 My Bookings</h4>
+        <div id="bookingList"></div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+
+            const token = localStorage.getItem('token');
+            const loading = document.getElementById('loading');
+            const notLoggedIn = document.getElementById('notLoggedIn');
+            const content = document.getElementById('content');
+            const list = document.getElementById('bookingList');
+
+            // Token nahi hai — login page dikhao
+            if (!token) {
+                loading.classList.add('d-none');
+                notLoggedIn.classList.remove('d-none');
+                return;
+            }
+
+            try {
+                const r = await fetch('/api/booking/mybookings', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!r.ok) {
+                    loading.classList.add('d-none');
+                    notLoggedIn.classList.remove('d-none');
+                    return;
+                }
+
+                const bookings = await r.json();
+                loading.classList.add('d-none');
+                content.classList.remove('d-none');
+
+                if (bookings.length === 0) {
+                    list.innerHTML = `
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-ticket-perforated fs-1"></i>
+                            <p class="mt-2">No bookings found..</p>
+                            <a href="/" class="btn btn-primary">Search Trains</a>
+                        </div>`;
+                    return;
+                }
+
+                list.innerHTML = bookings.map(b => `
+                    <div class="card mb-3 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5 class="fw-bold mb-1">
+                                        ${b.origin} → ${b.destination}
+                                    </h5>
+                                    <p class="text-muted mb-1">
+                                        <i class="bi bi-calendar me-1"></i>
+                                        Travel Date: ${new Date(b.travelDate).toLocaleDateString('en-PK')}
+                                    </p>
+                                    <p class="text-muted mb-1">
+                                        <i class="bi bi-clock me-1"></i>
+                                        Departure: ${b.departureTime}
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>PNR:</strong>
+                                        <span class="badge bg-secondary">${b.pnrCode}</span>
+                                    </p>
+                                    <p class="mb-0">
+                                        <strong>Booked On:</strong>
+                                        ${new Date(b.bookingDate).toLocaleDateString('en-PK')}
+                                    </p>
+                                            <div class="mt-2">
+            <strong>Passengers:</strong>
+            <table class="table table-sm table-bordered mt-1 mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Gender</th>
+                        <th>Fare</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${b.passengers.map((p, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${p.passengerName}</td>
+                            <td>${p.age}</td>
+                            <td>${p.gender}</td>
+                            <td>Rs.${p.fare.toLocaleString()}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fs-5 fw-bold text-success mb-2">
+                                        Rs.${b.totalFare.toLocaleString()}
+                                    </div>
+                                    <span class="badge ${
+                                        b.status === 'Confirmed' ? 'bg-success' :
+                                        b.status === 'Cancelled' ? 'bg-danger' : 'bg-warning'
+                                    } mb-2">${b.status}</span>
+                                    ${b.status === 'Confirmed' ? `
+                                    <br/>
+                                    <button class="btn btn-outline-danger btn-sm mt-1"
+                                        onclick="cancelBooking(${b.bookingId})">
+                                        Cancel
+                                    </button>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>`).join('');
+
+            } catch(e) {
+                loading.classList.add('d-none');
+                list.innerHTML = `<div class="alert alert-danger">Error loading bookings.</div>`;
+                content.classList.remove('d-none');
+            }
+        });
+
+        async function cancelBooking(bookingId) {
+            if (!confirm('Are you sure you want to cancel this booking?')) return;
+
+            const token = localStorage.getItem('token');
+            const r = await fetch('/api/booking/cancel', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({ bookingId })
+            });
+
+            const data = await r.json();
+            alert(data.message);
+            location.reload();
+        }
+    </script>
+}
