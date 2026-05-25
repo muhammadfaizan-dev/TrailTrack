@@ -4,3 +4,4 @@ appsettings.Development.json
 **/obj/
 *.user
 .vs/
+**/wwwroot/lib/
